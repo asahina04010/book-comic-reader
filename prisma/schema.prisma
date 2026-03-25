@@ -1,0 +1,91 @@
+// Prisma Schema for Book & Comic Reader Platform
+// Using SQLite for development (easy setup)
+// Can be switched to PostgreSQL/MySQL for production
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// User model for authentication
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  library         LibraryItem[]
+  readLater       ReadLaterItem[]
+  readingHistory  ReadingHistoryItem[]
+}
+
+// Book model
+model Book {
+  id            Int      @id @default(autoincrement())
+  title         String
+  author        String
+  coverImage    String
+  description   String?
+  rating        Float    @default(0.0)
+  publicationYear Int
+  pageCount     Int
+  genres        String   // Comma-separated genres (e.g., "Fantasy,Adventure")
+  type          String   @default("book") // book or comic
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relations
+  libraryItems    LibraryItem[] @relation("BookLibrary")
+  readLaterItems  ReadLaterItem[] @relation("BookReadLater")
+  historyItems    ReadingHistoryItem[] @relation("BookHistory")
+  
+  @@index([title])
+  @@index([author])
+}
+
+// Library items (saved books/comics)
+model LibraryItem {
+  id        Int   @id @default(autoincrement())
+  userId    String
+  bookId    Int
+  addedAt   DateTime @default(now())
+  
+  user      User    @relation(fields: [userId], references: [id])
+  book      Book    @relation("BookLibrary", fields: [bookId], references: [id])
+  
+  @@unique([userId, bookId])
+}
+
+// Read later items
+model ReadLaterItem {
+  id        Int   @id @default(autoincrement())
+  userId    String
+  bookId    Int
+  addedAt   DateTime @default(now())
+  
+  user      User    @relation(fields: [userId], references: [id])
+  book      Book    @relation("BookReadLater", fields: [bookId], references: [id])
+  
+  @@unique([userId, bookId])
+}
+
+// Reading history with progress tracking
+model ReadingHistoryItem {
+  id        Int   @id @default(autoincrement())
+  userId    String
+  bookId    Int
+  progress  Float // 0-100 percentage
+  timestamp DateTime @default(now())
+  
+  user      User    @relation(fields: [userId], references: [id])
+  book      Book    @relation("BookHistory", fields: [bookId], references: [id])
+  
+  @@index([userId, bookId])
+}
